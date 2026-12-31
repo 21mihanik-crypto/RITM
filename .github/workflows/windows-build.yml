@@ -1,4 +1,5 @@
 name: Build RITM for Windows x64
+# Run again with the complete synthetic interop fixture.
 
 on:
   push:
