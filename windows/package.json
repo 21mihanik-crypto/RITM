@@ -1,0 +1,65 @@
+{
+  "name": "ritm-habits-windows",
+  "version": "1.0.1",
+  "description": "РИТМ — личный трекер привычек для Windows",
+  "author": "RITM",
+  "private": true,
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "node scripts/stage-web.cjs && electron .",
+    "test": "node --test tests/*.test.cjs",
+    "build:win": "node scripts/stage-web.cjs && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.ritm.habits",
+    "productName": "RITM",
+    "copyright": "RITM",
+    "asar": true,
+    "npmRebuild": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "web/index.html",
+      "web/app.js",
+      "web/logic.js",
+      "web/style.css",
+      "web/manifest.webmanifest",
+      "web/sw.js",
+      "web/apple-touch-icon.png",
+      "web/icon-192.png",
+      "web/icon-512.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "RITM-Windows-x64-Setup.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "runAfterFinish": false,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RITM",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "publish": null
+  }
+}

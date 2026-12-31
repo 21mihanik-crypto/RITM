@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "deviceID": "10000000-0000-4000-8000-000000000002",
+  "clock": 5,
+  "habits": {
+    "windows-read": {
+      "habit": {
+        "id": "windows-read",
+        "name": "Чтение (Windows)",
+        "icon": "book",
+        "color": "amber",
+        "schedule": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "target": 1,
+        "unit": "",
+        "note": "",
+        "startDate": "2026-12-01",
+        "archivedAt": null
+      },
+      "stamp": {
+        "counter": 1,
+        "actor": "10000000-0000-4000-8000-000000000002"
+      },
+      "birth": {
+        "counter": 1,
+        "actor": "10000000-0000-4000-8000-000000000002"
+      },
+      "ordinal": 0
+    },
+    "apple-walk": {
+      "habit": {
+        "id": "apple-walk",
+        "name": "Прогулка (Apple)",
+        "icon": "walk",
+        "color": "sage",
+        "schedule": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "target": 3,
+        "unit": "км",
+        "note": "Проверочный журнал",
+        "startDate": "2026-12-01",
+        "archivedAt": null
+      },
+      "stamp": {
+        "counter": 1,
+        "actor": "10000000-0000-4000-8000-000000000001"
+      },
+      "birth": {
+        "counter": 1,
+        "actor": "10000000-0000-4000-8000-000000000001"
+      },
+      "ordinal": 0
+    },
+    "apple-deleted": {
+      "stamp": {
+        "counter": 4,
+        "actor": "10000000-0000-4000-8000-000000000001"
+      },
+      "birth": {
+        "counter": 1,
+        "actor": "10000000-0000-4000-8000-000000000001"
+      },
+      "ordinal": 1,
+      "deleted": {
+        "counter": 4,
+        "actor": "10000000-0000-4000-8000-000000000001"
+      }
+    }
+  },
+  "marks": {
+    "windows-read": {
+      "2026-12-31": {
+        "value": 1,
+        "stamp": {
+          "counter": 1,
+          "actor": "10000000-0000-4000-8000-000000000002"
+        }
+      }
+    },
+    "apple-walk": {
+      "2026-12-30": {
+        "value": 0,
+        "stamp": {
+          "counter": 5,
+          "actor": "10000000-0000-4000-8000-000000000002"
+        }
+      },
+      "2026-12-31": {
+        "value": 3,
+        "stamp": {
+          "counter": 5,
+          "actor": "10000000-0000-4000-8000-000000000002"
+        }
+      }
+    },
+    "apple-deleted": {
+      "2026-12-30": {
+        "value": 0,
+        "stamp": {
+          "counter": 4,
+          "actor": "10000000-0000-4000-8000-000000000001"
+        }
+      }
+    }
+  }
+}

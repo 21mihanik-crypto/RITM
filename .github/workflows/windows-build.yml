@@ -1,0 +1,150 @@
+name: Build RITM for Windows x64
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Create a new release in the private RITM repository"
+        type: boolean
+        required: true
+        default: true
+      version:
+        description: "New Windows-only release tag (existing releases/tags are never overwritten)"
+        type: string
+        required: true
+        default: "v1.0.1-windows"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ritm-windows-build
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Build and test real Windows x64 installer
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Require private repository and unused Windows tag
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          PUBLISH_RELEASE: ${{ inputs.publish_release }}
+        run: |
+          $private = gh repo view $env:GITHUB_REPOSITORY --json isPrivate --jq .isPrivate
+          if ($LASTEXITCODE -ne 0 -or "$private" -ne 'true') { throw 'Private repository required.' }
+          if ($env:PUBLISH_RELEASE -eq 'true') {
+            if ($env:RELEASE_VERSION -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+-windows(?:\.[0-9]+)?$') { throw 'Expected a distinct Windows release tag.' }
+            $refs = gh api "repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/$env:RELEASE_VERSION" --jq '.[].ref'
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot verify unused tag.' }
+            if ($refs -contains "refs/tags/$env:RELEASE_VERSION") { throw 'Tag already exists. Choose a new version.' }
+          }
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up pinned Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Test core web rules
+        shell: pwsh
+        run: npm test
+      - name: Install locked build dependencies
+        working-directory: windows
+        shell: pwsh
+        run: npm ci --no-audit --no-fund
+      - name: Test local state and cross-platform synchronization
+        shell: pwsh
+        run: |
+          node --test 'windows/tests/*.test.cjs'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test 'qa/windows-*.test.mjs'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Create NSIS setup and unpacked x64 application
+        working-directory: windows
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build:win
+      - name: Validate executable formats and launch actual bundle
+        shell: pwsh
+        run: |
+          & windows/scripts/verify-pe.ps1 -Path windows/dist/win-unpacked/RITM.exe
+          & windows/scripts/verify-pe.ps1 -Path windows/dist/RITM-Windows-x64-Setup.exe -Installer
+          if (-not (Test-Path -LiteralPath windows/dist/win-unpacked/resources/app.asar -PathType Leaf)) { throw 'Packaged app.asar missing.' }
+          & qa/windows-smoke.ps1 -ExePath windows/dist/win-unpacked/RITM.exe
+      - name: Test silent installation of final setup.exe
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path -LiteralPath windows/dist/RITM-Windows-x64-Setup.exe).Path
+          $installed = Join-Path $env:RUNNER_TEMP ('RITM-Install-QA-' + [Guid]::NewGuid().ToString('N'))
+          $p = Start-Process -FilePath $setup -ArgumentList @('/S', '/currentuser', "/D=$installed") -PassThru
+          if (-not $p.WaitForExit(180000)) {
+            & "$env:SystemRoot\System32\taskkill.exe" /PID $p.Id /T /F
+            throw 'Installer timed out.'
+          }
+          $p.Refresh()
+          if ($p.ExitCode -ne 0) { throw "Installation failed (exit $($p.ExitCode))." }
+          $app = Join-Path $installed 'RITM.exe'
+          & windows/scripts/verify-pe.ps1 -Path $app
+          if ((Get-FileHash -LiteralPath $app -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath windows/dist/win-unpacked/RITM.exe -Algorithm SHA256).Hash) { throw 'Installer payload differs from tested x64 app.' }
+          & qa/windows-smoke.ps1 -ExePath $app
+      - name: Record SHA-256
+        shell: pwsh
+        run: |
+          $name = 'RITM-Windows-x64-Setup.exe'
+          $hash = (Get-FileHash -LiteralPath "windows/dist/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText((Join-Path $PWD.Path "windows/dist/SHA256SUMS.txt"), "$hash  $name`n", [Text.UTF8Encoding]::new($false))
+      - name: Upload only verified Windows installer and checksum
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: RITM-Windows-x64
+          path: |
+            windows/dist/RITM-Windows-x64-Setup.exe
+            windows/dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Create a new private Windows-only release
+    needs: windows
+    if: ${{ inputs.publish_release && github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download, check digest and release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [ "$(gh repo view "$GITHUB_REPOSITORY" --json isPrivate --jq .isPrivate)" = true ] || { echo 'Private repository required.' >&2; exit 1; }
+          [[ "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-windows(\.[0-9]+)?$ ]] || { echo 'Invalid Windows-only release tag.' >&2; exit 1; }
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_VERSION" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$RELEASE_VERSION" <<< "$refs" || gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Refusing to overwrite an existing tag or release.' >&2; exit 1
+          fi
+          mkdir -p installers
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name RITM-Windows-x64 --dir installers
+          cd installers
+          test -s RITM-Windows-x64-Setup.exe
+          sha256sum -c SHA256SUMS.txt
+          cat > notes.txt <<'EOF'
+          # RITM · Windows x64
+
+          Установщик **RITM-Windows-x64-Setup.exe**: для 64-битной Windows 10/11 (Intel/AMD). Нативный установщик NSIS включает полноценное автономное приложение с русским интерфейсом; отдельная установка Node.js или браузера не нужна.
+
+          Исполняемый файл x64 проверен в Windows CI: запуск интерфейса, изменение привычки и сохранение тестового дневника, тихая установка и повторный запуск установленного приложения. SHA256SUMS.txt содержит контрольную сумму. Установщик не имеет коммерческой Authenticode-подписи; Windows может показать предупреждение SmartScreen.
+
+          Личные данные не входят в сборку. Этот релиз не заменяет Apple-версию.
+          EOF
+          gh release create "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "RITM $RELEASE_VERSION · Windows x64" --notes-file notes.txt RITM-Windows-x64-Setup.exe SHA256SUMS.txt

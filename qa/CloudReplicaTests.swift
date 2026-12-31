@@ -67,6 +67,14 @@ private func qa(_ condition: @autoclosure () throws -> Bool, _ detail: String) r
         let cloneBefore=cloneA;do { try cloneA.merge(cloneB);qa(false,"divergent duplicate actor accepted") } catch {}
         qa(cloneA==cloneBefore,"invalid merge atomic")
         try diskChecks(h1,h2)
+        // Windows-generated fixture must decode directly in Apple's real Codable implementation.
+        let windowsFixture = URL(fileURLWithPath:"qa/fixtures/windows-replica-v1.json")
+        if FileManager.default.fileExists(atPath:windowsFixture.path) {
+            let imported = try JSONDecoder().decode(CloudReplica.self,from:Data(contentsOf:windowsFixture))
+            try imported.validate();let view=try imported.materialized()
+            qa(Set(view.habits.map(\.id)) == ["apple-walk","windows-read"],"Windows schema decodes on Apple")
+            qa((view.logs["apple-walk"]?[day1] ?? 0)==0 && view.logs["apple-walk"]?[day2]==3 && view.logs["windows-read"]?[day2]==1,"Windows history and tombstones decode on Apple")
+        }
         print("CloudReplica checks passed: offline peer merge, changes on different days, deterministic same-record conflict, serialization, tombstones, replay and non-destructive first sync.")
     }
     static func diskChecks(_ h1:StateStore.Habit,_ h2:StateStore.Habit) throws {
