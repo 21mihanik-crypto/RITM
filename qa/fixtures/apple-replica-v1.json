@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "deviceID": "10000000-0000-4000-8000-000000000001",
+  "clock": 4,
+  "habits": {
+    "apple-walk": {
+      "habit": {"id":"apple-walk","name":"Прогулка (Apple)","icon":"walk","color":"sage","schedule":[0,1,2,3,4,5,6],"target":3,"unit":"км","note":"Проверочный журнал","startDate":"2026-12-01","archivedAt":null},
+      "stamp":{"counter":1,"actor":"10000000-0000-4000-8000-000000000001"},
+      "birth":{"counter":1,"actor":"10000000-0000-4000-8000-000000000001"},
+      "ordinal":0
+    },
+    "apple-deleted": {
+      "stamp":{"counter":4,"actor":"10000000-0000-4000-8000-000000000001"},
+      "birth":{"counter":1,"actor":"10000000-0000-4000-8000-000000000001"},
+      "ordinal":1,
+      "deleted":{"counter":4,"actor":"10000000-0000-4000-8000-000000000001"}
+    }
+  },
+  "marks": {
+    "apple-walk": {"2026-12-30":{"value":2,"stamp":{"counter":2,"actor":"10000000-0000-4000-8000-000000000001"}}},
+    "apple-deleted": {"2026-12-30":{"value":0,"stamp":{"counter":4,"actor":"10000000-0000-4000-8000-000000000001"}}}
+  }
+}
