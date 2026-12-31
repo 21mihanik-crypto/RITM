@@ -3,6 +3,8 @@ set -Eeuo pipefail
 # Test on a clean hosted runner, never on an owner's personal Mac/journal.
 [[ "${GITHUB_ACTIONS:-false}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "${RUNNER_OS:-}" == macOS ]] || { echo 'Requires an ephemeral GitHub-hosted Mac runner.' >&2; exit 2; }
 app="${1:?Pass the built Ritm.app}"
+# LaunchServices reports canonical paths (/private/var rather than /var).
+app="$(cd "$app" && pwd -P)"
 plugin="$app/Contents/PlugIns/RitmWidget.appex"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d "${RUNNER_TEMP:?}/ritm-widget-ci.XXXXXX")"
@@ -32,7 +34,7 @@ lsreg=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchService
 # Ask the native extension registry to discover this exact built .appex; a ZIP/plist check is not sufficient.
 pluginkit -a "$plugin"
 for i in $(seq 1 12); do
-  if pluginkit -m -A -D -v -i app.ritm.habits.widget | grep -F "$plugin" > /dev/null; then
+  if pluginkit -m -A -D -v -i app.ritm.habits.widget | awk -F '\t' -v expected="$plugin" '$NF == expected { found=1 } END { exit !found }'; then
     echo 'RITM_WIDGET_REGISTRATION_OK; WidgetKit timeline drawing in desktop gallery not automated.'
     exit 0
   fi
