@@ -1,0 +1,138 @@
+name: Build Ritm for Apple devices
+
+# Manual run only: no macOS minutes on push/PR. Release publication is confined to the optional private-repository job.
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Create a new private GitHub release with the DMG and unsigned IPA"
+        type: boolean
+        required: true
+        default: true
+      version:
+        description: "New version tag, for example v1.0.0 (existing releases/tags are not overwritten)"
+        type: string
+        required: true
+        default: "v1.0.0"
+      sign_ios:
+        description: "Also sign an iOS IPA using existing Apple development/ad hoc GitHub Secrets"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ritm-apple-build
+  cancel-in-progress: false
+
+jobs:
+  apple:
+    name: Build and verify arm64 DMG and IPA
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Check publication prerequisites
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          SIGN_IOS: ${{ inputs.sign_ios }}
+        run: |
+          set -eu
+          if [ "$PUBLISH_RELEASE" = true ] || [ "$SIGN_IOS" = true ]; then
+            [ "$(gh repo view "$GITHUB_REPOSITORY" --json isPrivate --jq .isPrivate)" = true ] || { echo 'Private repository required.' >&2; exit 1; }
+          fi
+          if [ "$PUBLISH_RELEASE" = true ]; then
+            [[ "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]] || { echo 'Expected a new vMAJOR.MINOR.PATCH tag.' >&2; exit 1; }
+            if gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_VERSION" >/dev/null 2>&1; then
+              echo 'Release or tag already exists. Choose a new version.' >&2; exit 1
+            fi
+          fi
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Show installed Apple SDK
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+      - name: Test native state storage
+        run: |
+          swiftc native/Shared/StateStore.swift native/Shared/CloudSyncStore.swift qa/StateStoreTests.swift -o "$RUNNER_TEMP/ritm-state-qa"
+          "$RUNNER_TEMP/ritm-state-qa"
+          swiftc native/Shared/StateStore.swift native/Shared/CloudSyncStore.swift qa/CloudReplicaTests.swift -o "$RUNNER_TEMP/ritm-cloud-qa"
+          "$RUNNER_TEMP/ritm-cloud-qa"
+      - name: Build macOS and unsigned iOS device app
+        run: bash native/scripts/build-apple.sh both
+      - name: Optionally sign for registered iOS devices
+        if: ${{ inputs.sign_ios }}
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          APPLE_IOS_BUNDLE_ID: ${{ vars.APPLE_IOS_BUNDLE_ID }}
+        run: bash native/scripts/build-ios-signed.sh
+      - name: Upload tested macOS disk image
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Ritm-macOS-arm64
+          path: native/dist/Ritm-macOS-arm64.dmg
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload intentionally unsigned iOS package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Ritm-iOS-arm64-UNSIGNED-NOT-INSTALLABLE
+          path: native/dist/Ritm-iOS-arm64-UNSIGNED.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload signed iOS package
+        if: ${{ inputs.sign_ios }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Ritm-iOS-arm64-SIGNED-registered-devices-only
+          path: native/dist/Ritm-iOS-arm64-SIGNED-devices-only.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+
+  release:
+    name: Publish installers to a new private release
+    needs: apple
+    if: ${{ inputs.publish_release && github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download, verify, and release tested installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [ "$(gh repo view "$GITHUB_REPOSITORY" --json isPrivate --jq .isPrivate)" = true ] || { echo 'Private repository required.' >&2; exit 1; }
+          [[ "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?$ ]] || { echo 'Invalid release tag.' >&2; exit 1; }
+          if gh release view "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_VERSION" >/dev/null 2>&1; then
+            echo 'Refusing to overwrite an existing release or tag.' >&2; exit 1
+          fi
+          mkdir -p installers
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name Ritm-macOS-arm64 --dir installers
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name Ritm-iOS-arm64-UNSIGNED-NOT-INSTALLABLE --dir installers
+          cd installers
+          test -s Ritm-macOS-arm64.dmg
+          test -s Ritm-iOS-arm64-UNSIGNED.ipa
+          sha256sum Ritm-macOS-arm64.dmg Ritm-iOS-arm64-UNSIGNED.ipa > SHA256SUMS.txt
+          cat > notes.txt <<'EOF'
+          # Ритм для Apple
+          
+          - **Mac (Apple Silicon):** Ritm-macOS-arm64.dmg. Приложение подписано локальной ad hoc подписью, не нотарифицировано. Подробности локальной установки — в native/BUILD.md.
+          - **iPhone:** Ritm-iOS-arm64-UNSIGNED.ipa содержит arm64-сборку, но не имеет действующей подписи iOS, поэтому не устанавливается напрямую. Подпишите и установите на своём устройстве через Xcode. Инструкция — native/BUILD.md.
+          - SHA256SUMS.txt содержит контрольные суммы файлов.
+          
+          Данные в нативных приложениях хранятся локально и автоматически объединяются через выбранную общую папку iCloud Drive, пока приложение открыто и файлы доступны. Подробности настройки — native/BUILD.md. Подписанные IPA с данными зарегистрированных устройств никогда не публикуются в релизе.
+          EOF
+          gh release create "$RELEASE_VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ritm $RELEASE_VERSION · Apple" --notes-file notes.txt Ritm-macOS-arm64.dmg Ritm-iOS-arm64-UNSIGNED.ipa SHA256SUMS.txt
