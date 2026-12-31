@@ -31,6 +31,9 @@ if [[ "$mode" == macos || "$mode" == both ]]; then
  # Ad hoc signature is required to run an Apple silicon executable. It is NOT notarization or Developer ID signing.
  codesign --force --sign - --entitlements "$root/native/Resources/macOS.entitlements" "$app"
  codesign --verify --deep --strict --verbose=2 "$app"
+ if [[ "${GITHUB_ACTIONS:-false}" == true || "${RITM_ALLOW_DISPOSABLE_SMOKE:-false}" == true ]]; then
+  bash qa/run-native-smoke.sh "$app"
+ fi
  mkdir "$work/dmg-stage"
  ditto "$app" "$work/dmg-stage/Ritm.app"
  ln -s /Applications "$work/dmg-stage/Applications"

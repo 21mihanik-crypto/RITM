@@ -12,22 +12,19 @@ def add(label,isa,**attrs):
  key=oid(label);objects[key]={'isa':isa,**attrs};return key
 def ref(label,path,kind,**attrs): return add("file/"+label,"PBXFileReference",lastKnownFileType=kind,path=path,sourceTree="<group>",**attrs)
 def files_of(ext): return sorted((native/'Shared').rglob('*'+ext),key=lambda p:p.as_posix())
-source_paths=files_of('.swift')
-resources_paths=files_of('.js')
-for path in files_of('.swift')+files_of('.js'):
+source_paths=[f for f in files_of('.swift') if f.name not in {'WebShell.swift','LocalBridge.swift'}]
+for path in source_paths:
  assert path.is_file()
 sources=[ref(str(f.relative_to(native)),str(f.relative_to(native/'Shared')),"sourcecode.swift") for f in source_paths]
-js=[ref(str(f.relative_to(native)),str(f.relative_to(native/'Shared')),"sourcecode.javascript") for f in resources_paths]
-shared=add("group/Shared","PBXGroup",children=sources+js,path="Shared",sourceTree="<group>")
-web=ref('web','../web',"folder",name="web")
+shared=add("group/Shared","PBXGroup",children=sources,path="Shared",sourceTree="<group>")
 privacy=ref('privacy','PrivacyInfo.xcprivacy',"text.xml")
 assets={os:ref("assets/"+os,"Assets-"+os+".xcassets","folder.assetcatalog") for os in ("iOS","macOS")}
 mac_ent=ref('macOS-entitlements','macOS.entitlements','text.plist.entitlements')
 resgroup=add("group/resources","PBXGroup",children=[privacy,assets['iOS'],assets['macOS'],mac_ent],path="Resources",sourceTree="<group>")
 products={os:add('product/'+os,'PBXFileReference',explicitFileType="wrapper.application",includeInIndex=0,path="Ritm.app",name=f"Ritm ({os}).app",sourceTree="BUILT_PRODUCTS_DIR") for os in ("iOS","macOS")}
 products_group=add("group/products","PBXGroup",children=list(products.values()),name="Products",sourceTree="<group>")
-root=add('group/root','PBXGroup',children=[shared,web,resgroup,products_group],sourceTree='<group>')
-common={"CLANG_ENABLE_MODULES":"YES","CLANG_ENABLE_OBJC_ARC":"YES","GCC_C_LANGUAGE_STANDARD":"gnu17","SWIFT_VERSION":"5.0","PRODUCT_NAME":"Ritm","MARKETING_VERSION":"1.0","CURRENT_PROJECT_VERSION":"1","GENERATE_INFOPLIST_FILE":"YES","INFOPLIST_KEY_CFBundleDisplayName":"Ритм","CODE_SIGN_STYLE":"Automatic","ASSETCATALOG_COMPILER_APPICON_NAME":"AppIcon","SWIFT_EMIT_LOC_STRINGS":"NO"}
+root=add('group/root','PBXGroup',children=[shared,resgroup,products_group],sourceTree='<group>')
+common={"CLANG_ENABLE_MODULES":"YES","CLANG_ENABLE_OBJC_ARC":"YES","GCC_C_LANGUAGE_STANDARD":"gnu17","SWIFT_VERSION":"5.0","PRODUCT_NAME":"Ritm","MARKETING_VERSION":"1.0.1","CURRENT_PROJECT_VERSION":"2","GENERATE_INFOPLIST_FILE":"YES","INFOPLIST_KEY_CFBundleDisplayName":"Ритм","CODE_SIGN_STYLE":"Automatic","ASSETCATALOG_COMPILER_APPICON_NAME":"AppIcon","SWIFT_EMIT_LOC_STRINGS":"NO"}
 def configlist(label,settings):
  cs=[]
  for mode in ['Debug','Release']:
@@ -39,7 +36,7 @@ pconfig=configlist("project",{"CLANG_WARN_DOCUMENTATION_COMMENTS":"YES","SWIFT_V
 targets={}
 for os_name in ['macOS','iOS']:
  src_bf=[add(f"build/{os_name}/src/{s}","PBXBuildFile",fileRef=s) for s in sources]
- res_bf=[add(f"build/{os_name}/res/{f}","PBXBuildFile",fileRef=f) for f in [web,privacy,assets[os_name],*js]]
+ res_bf=[add(f"build/{os_name}/res/{f}","PBXBuildFile",fileRef=f) for f in [privacy,assets[os_name]]]
  phase_src=add("phase/source/"+os_name,"PBXSourcesBuildPhase",buildActionMask=2147483647,files=src_bf,runOnlyForDeploymentPostprocessing=0)
  phase_res=add("phase/resource/"+os_name,"PBXResourcesBuildPhase",buildActionMask=2147483647,files=res_bf,runOnlyForDeploymentPostprocessing=0)
  phase_fw=add("phase/framework/"+os_name,"PBXFrameworksBuildPhase",buildActionMask=2147483647,files=[],runOnlyForDeploymentPostprocessing=0)
@@ -71,4 +68,4 @@ def render(value, depth=0):
  return json.dumps(value,ensure_ascii=False)
 tree={"archiveVersion":1,"classes":{},"objectVersion":56,"objects":objects,"rootObject":project_id}
 (project/'project.pbxproj').write_text('// !$*UTF8*$!\n'+render(tree)+'\n',encoding='utf-8')
-print(f"Generated {project.name}: {len(sources)} Swift sources, {len(js)} bundled JavaScript resources, two platform targets.")
+print(f"Generated {project.name}: {len(sources)} Swift sources, no embedded web engine, two platform targets.")

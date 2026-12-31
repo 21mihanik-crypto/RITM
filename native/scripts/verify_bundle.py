@@ -20,11 +20,10 @@ build=subprocess.check_output(["xcrun","vtool","-show-build",str(exe)],text=True
 assert re.search(r"\bplatform\s+"+("MACOS" if mac else "IOS")+r"\b",build,re.I),"wrong platform or simulator build"
 assert "IOSSIMULATOR" not in build.upper(),"simulator binary is not device binary"
 resources=app/("Contents/Resources" if mac else ".")
-for resource in ("index.html","app.js","style.css","logic.js","icon-192.png","icon-512.png","manifest.webmanifest"):
- bundle=resources/"web"/resource
- assert bundle.exists(),f"Missing bundled web/{resource}"
- assert bundle.read_bytes()==(root/"web"/resource).read_bytes(),f"Stale bundled web/{resource}"
-for resource in ("NativeBridge.js","PrivacyInfo.xcprivacy"):
- assert (resources/resource).is_file(),f"Missing {resource}"
+assert (resources/"PrivacyInfo.xcprivacy").is_file(),"Missing privacy manifest"
+assert not (resources/"web").exists() and not (resources/"NativeBridge.js").exists(),"Old embedded web UI unexpectedly present"
+linked=subprocess.check_output(["otool","-L",str(exe)],text=True)
+assert "WebKit.framework" not in linked,"Native executable still links WebKit"
+assert data["CFBundleShortVersionString"]=="1.0.1","Wrong release app version"
 assert (resources/"Assets.car").exists() or (mac and any(resources.glob("*.icns"))),"App icon catalog not compiled"
 print(f"Verified {platform}: arm64 device executable, app metadata, and bundled UI")

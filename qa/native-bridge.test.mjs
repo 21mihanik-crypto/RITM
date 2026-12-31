@@ -1,4 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import vm from 'node:vm';import {webcrypto} from 'node:crypto';import {applyOperations} from '../worker/index.js';
+const project=await readFile(new URL('../native/Ritm.xcodeproj/project.pbxproj',import.meta.url),'utf8');
+if(!project.includes('WebShell.swift')) {
+  test('legacy WebKit-specific tests are retired; native SwiftUI runtime uses qa/run-native-smoke.sh',{skip:true},()=>{});
+} else {
 const texts=await Promise.all(['native/Shared/NativeBridge.js','web/logic.js','web/app.js'].map(f=>readFile(new URL('../'+f,import.meta.url),'utf8')));
 // Apply exactly the string rewrites found in BundleScheme's Swift handler, not a second implementation.
 const shell=await readFile(new URL('../native/Shared/WebShell.swift',import.meta.url),'utf8');
@@ -43,3 +47,5 @@ test('native iCloud setup, pending/offline status, confirmed folder switch and d
 test('a native cloud-change event refreshes the visible journal without a user pressing sync',async()=>{
  const device=localDevice(),c=mount(device);await c.settle();c.emitDocument('DOMContentLoaded');await c.settle();c.click('nativeCloudPick');await c.settle();c.click('template',{i:'1'});await c.settle();const remote={...device.journal.habits[0],id:'from-phone',name:'Сербский'};device.journal.habits.push(remote);device.journal.version++;const gets=device.calls.filter(x=>x.command==='api'&&x.method==='GET').length;c.emit('ritmcloudstatus',{detail:{changed:true}});await c.settle();assert.equal(c.run('state.habits.some(h=>h.id==="from-phone")'),true);assert.ok(device.calls.filter(x=>x.command==='api'&&x.method==='GET').length>gets);c.dispose();
 });
+
+}

@@ -22,7 +22,7 @@ def parse():
  return json.loads(t)
 proj=parse();assert i==len(tokens)
 objects=proj['objects'];meta=objects[proj['rootObject']];assert meta['isa']=='PBXProject';assert len(meta['targets'])==2
-src={f.relative_to(native/'Shared').as_posix() for f in (native/'Shared').rglob('*.swift')};required={'App.swift','WebShell.swift','LocalBridge.swift','StateStore.swift'}
+src={f.relative_to(native/'Shared').as_posix() for f in (native/'Shared').rglob('*.swift') if f.name not in {'WebShell.swift','LocalBridge.swift'}};required={'App.swift','RitmModel.swift','NativeDataController.swift','StateStore.swift','CloudSyncStore.swift','RitmSmokeTest.swift'}
 assert required<=src,'Missing required Swift source: '+str(required-src)
 for platform in ['macOS','iOS']:
  target_id=next(o for o in meta['targets'] if objects[o]['name']=='Ritm-'+platform)
@@ -34,7 +34,7 @@ for platform in ['macOS','iOS']:
   item=objects[phase];files[item['isa']]={objects[objects[f]['fileRef']]['path'] for f in item['files']}
  assert files['PBXSourcesBuildPhase']==src
  resources=files['PBXResourcesBuildPhase']
- assert {'../web','NativeBridge.js','PrivacyInfo.xcprivacy',f'Assets-{platform}.xcassets'} <= resources
+ assert resources=={'PrivacyInfo.xcprivacy',f'Assets-{platform}.xcassets'}
  for config in objects[target['buildConfigurationList']]['buildConfigurations']:
   settings=objects[config]['buildSettings']
   assert settings['PRODUCT_NAME']=='Ritm'
@@ -48,8 +48,7 @@ for platform in ['macOS','iOS']:
  for icon in spec['images']:
   png=(icons/icon['filename']).read_bytes();size=int(icon['size'].split('x')[0])*int(icon.get('scale','1x')[0])
   assert png[:8]==b'\x89PNG\r\n\x1a\n';assert struct.unpack('>II',png[16:24])==(size,size)
-assert (native/'Shared'/'NativeBridge.js').is_file()
-for path in ('index.html','app.js','logic.js','style.css','icon-192.png','icon-512.png','manifest.webmanifest'):assert (root/'web'/path).is_file()
+assert all('import WebKit' not in (native/'Shared'/f).read_text() for f in src), 'WebKit must not be linked by native app'
 manifest=plistlib.loads((native/'Resources'/'PrivacyInfo.xcprivacy').read_bytes());assert manifest['NSPrivacyTracking']==False
 ent=plistlib.loads((native/'Resources'/'macOS.entitlements').read_bytes());assert ent['com.apple.security.app-sandbox']==True
 # Confirm links reached actual objects and no disconnected build phase/file reference.
@@ -58,4 +57,4 @@ for obj in objects.values():
   if field in obj:assert obj[field] in objects,field
  for field in ('children','files','buildConfigurations','buildPhases','targets','dependencies'):
   for v in obj.get(field,[]):assert v in objects,field
-print("Xcode project structurally validated: both native targets, shared sources, web bundle, schemes, icons, and privacy metadata.")
+print("Xcode project structurally validated: both native targets, shared sources, pure SwiftUI, schemes, icons, and privacy metadata.")

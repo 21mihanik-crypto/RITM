@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only checks of generated Xcode project metadata. Not a Swift compilation test."""
 from pathlib import Path
-import json, re, plistlib, xml.etree.ElementTree as ET, struct, subprocess
+import json, re, plistlib, xml.etree.ElementTree as ET, struct, subprocess, sys
 root=Path(__file__).resolve().parents[1]; native=root/'native'; project=native/'Ritm.xcodeproj'; resources=native/'Resources'
 # OpenStep property list decoder supporting this project's emitted quoted strings, bare words, comments, dicts, and arrays.
 def decode(text):
@@ -25,7 +25,8 @@ def decode(text):
             next_();return result
         return json.loads(tok) if tok.startswith('"') else tok
     result=get();assert pos==len(toks),'trailing tokens';return result
-pbx=decode((project/'project.pbxproj').read_text());objects=pbx['objects']; proj=objects[pbx['rootObject']];assert proj['isa']=='PBXProject'
+raw_project=(project/'project.pbxproj').read_text(); expect_native='--expect-native-ui' in sys.argv or 'WebShell.swift' not in raw_project
+pbx=decode(raw_project);objects=pbx['objects']; proj=objects[pbx['rootObject']];assert proj['isa']=='PBXProject'
 parents={child:uid for uid,x in objects.items() if x['isa']=='PBXGroup' for child in x.get('children',[])}
 def path_of(uid):
     obj=objects[uid];p=Path(obj.get('path','')); parent=parents.get(uid);return (path_of(parent) if parent else native)/p
@@ -40,7 +41,14 @@ for targetID in proj['targets']:
     sources=[path_of(objects[f]['fileRef']) for f in phases['PBXSourcesBuildPhase']['files']];assert sources and all(f.exists() for f in sources),(name,sources)
     assert any('@main' in f.read_text() for f in sources if f.suffix=='.swift'),(name,'missing application entry')
     files=[path_of(objects[f]['fileRef']) for f in phases['PBXResourcesBuildPhase']['files']];assert all(f.exists() for f in files),files
-    assert (root/'web').resolve() in [f.resolve() for f in files];assert resources/f'Assets-{platform}.xcassets' in files;assert resources/'PrivacyInfo.xcprivacy' in files
+    if expect_native:
+        combined='\n'.join(f.read_text() for f in sources if f.suffix=='.swift')
+        assert 'import SwiftUI' in combined and '@main' in combined, (name,'missing native SwiftUI App')
+        assert 'import WebKit' not in combined and 'WKWebView' not in combined and 'WebShell.swift' not in raw_project, (name,'WebKit remains in native target')
+        assert not any(f.name=='NativeBridge.js' or f.resolve()==(root/'web').resolve() for f in files), (name,'legacy web resources included')
+        assert '--ritm-smoke-test' in combined and 'RITM_NATIVE_SMOKE_OK' in combined,(name,'native runtime smoke hook missing')
+    else: assert (root/'web').resolve() in [f.resolve() for f in files]
+    assert resources/f'Assets-{platform}.xcassets' in files;assert resources/'PrivacyInfo.xcprivacy' in files
     print(name,len(sources),'sources,',len(files),'resources; scheme valid')
 assert not platforms
 for platform in ['iOS','macOS']:
@@ -54,7 +62,23 @@ print('App icons valid, iOS opaque, correct dimensions.')
 priv=plistlib.loads((resources/'PrivacyInfo.xcprivacy').read_bytes());ent=plistlib.loads((resources/'macOS.entitlements').read_bytes());assert priv['NSPrivacyTracking'] is False;assert ent['com.apple.security.app-sandbox'];assert ent['com.apple.security.files.user-selected.read-write'];print('Privacy manifest and sandbox entitlements valid.')
 for sh in (native/'scripts').glob('*.sh'):subprocess.run(['bash','-n',str(sh)],check=True);print('shell syntax valid:',sh.name)
 print('Metadata passed. Actual Swift compilation/signing/device installations remain to be checked on Apple hardware.')
-bridge=(native/'Shared'/'LocalBridge.swift').read_text();shell=(native/'Shared'/'WebShell.swift').read_text(); assert "atob('\\(encoded)')" in bridge or 'atob(\'" + encoded + "\')' in bridge, 'Swift base64 bootstrap must inject encoded storage'
-assert 'message.frameInfo.isMainFrame' in bridge and 'url.scheme == "ritm"' in bridge and 'url.host == "app"' in bridge
-assert 'forMainFrameOnly: true' in shell and 'setURLSchemeHandler' in shell and 'navigationAction.targetFrame?.isMainFrame == true' in shell
-print('Native bridge bootstrap and source restrictions present.')
+if expect_native:
+    native_code='\n'.join(f.read_text() for f in (native/'Shared').glob('*.swift') if f.name not in ('WebShell.swift','LocalBridge.swift'))
+    assert 'import SwiftUI' in native_code and '--ritm-smoke-test' in native_code and 'RITM_NATIVE_SMOKE_OK' in native_code
+    assert 'temporaryDirectory' in native_code, 'smoke should use disposable directory'
+    sync_source=native_code
+    assert not ('import WebKit' in native_code or 'WKWebView' in native_code)
+    print('Native SwiftUI target + runtime smoke present; no WebKit rendering dependency.')
+else:
+    bridge=(native/'Shared'/'LocalBridge.swift').read_text();shell=(native/'Shared'/'WebShell.swift').read_text(); assert "atob('\\(encoded)')" in bridge or 'atob(\'" + encoded + "\')' in bridge, 'Swift base64 bootstrap must inject encoded storage'
+    assert 'message.frameInfo.isMainFrame' in bridge and 'url.scheme == "ritm"' in bridge and 'url.host == "app"' in bridge
+    assert 'forMainFrameOnly: true' in shell and 'setURLSchemeHandler' in shell and 'navigationAction.targetFrame?.isMainFrame == true' in shell
+    print('Native bridge bootstrap and source restrictions present.')
+    sync_source=bridge
+assert ent.get('com.apple.security.files.bookmarks.app-scope') is True
+assert '.withSecurityScope' in sync_source and '.minimalBookmark' in sync_source and 'startAccessingSecurityScopedResource()' in sync_source and 'stopAccessingSecurityScopedResource()' in sync_source
+assert 'DispatchQueue.global(qos: .utility)' in sync_source or 'Task.detached' in sync_source or 'DispatchQueue(label:' in sync_source
+cloud=(native/'Shared'/'CloudSyncStore.swift').read_text()
+assert 'NSFileCoordinator' in cloud and 'Ritm-Sync-v1' in cloud
+assert 'static let schema' in cloud and 'device-' in cloud
+print('iCloud Drive native bookmark, coordinated provider access and per-device replicas present.')

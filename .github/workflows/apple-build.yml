@@ -10,10 +10,10 @@ on:
         required: true
         default: true
       version:
-        description: "New version tag, for example v1.0.0 (existing releases/tags are not overwritten)"
+        description: "New version tag, for example v1.0.1 (existing releases/tags are not overwritten)"
         type: string
         required: true
-        default: "v1.0.0"
+        default: "v1.0.1"
       sign_ios:
         description: "Also sign an iOS IPA using existing Apple development/ad hoc GitHub Secrets"
         type: boolean
@@ -64,6 +64,8 @@ jobs:
           "$RUNNER_TEMP/ritm-state-qa"
           swiftc native/Shared/StateStore.swift native/Shared/CloudSyncStore.swift qa/CloudReplicaTests.swift -o "$RUNNER_TEMP/ritm-cloud-qa"
           "$RUNNER_TEMP/ritm-cloud-qa"
+          swiftc native/Shared/StateStore.swift native/Shared/CloudSyncStore.swift native/Shared/RitmModel.swift native/Shared/NativeDataController.swift native/Shared/RitmSmokeTest.swift qa/NativeModelTests.swift -o "$RUNNER_TEMP/ritm-model-qa"
+          "$RUNNER_TEMP/ritm-model-qa" --ritm-smoke-test
       - name: Build macOS and unsigned iOS device app
         run: bash native/scripts/build-apple.sh both
       - name: Optionally sign for registered iOS devices
@@ -127,7 +129,9 @@ jobs:
           test -s Ritm-iOS-arm64-UNSIGNED.ipa
           sha256sum Ritm-macOS-arm64.dmg Ritm-iOS-arm64-UNSIGNED.ipa > SHA256SUMS.txt
           cat > notes.txt <<'EOF'
-          # Ритм для Apple
+          # Ритм для Apple · нативный SwiftUI
+          
+          Исправление 1.0.1: интерфейс полностью нативный, больше не зависит от WebKit. Сборку macOS проверяет реальный запуск приложения с изолированным тестовым дневником.
           
           - **Mac (Apple Silicon):** Ritm-macOS-arm64.dmg. Приложение подписано локальной ad hoc подписью, не нотарифицировано. Подробности локальной установки — в native/BUILD.md.
           - **iPhone:** Ritm-iOS-arm64-UNSIGNED.ipa содержит arm64-сборку, но не имеет действующей подписи iOS, поэтому не устанавливается напрямую. Подпишите и установите на своём устройстве через Xcode. Инструкция — native/BUILD.md.
