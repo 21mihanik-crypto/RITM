@@ -29,10 +29,18 @@ if [[ "$mode" == macos || "$mode" == both ]]; then
  app="$work/mac-dd/Build/Products/Release/Ritm.app"
  python3 native/scripts/verify_bundle.py macOS "$app"
  # Ad hoc signature is required to run an Apple silicon executable. It is NOT notarization or Developer ID signing.
+ widget="$app/Contents/PlugIns/RitmWidget.appex"
+ # Sign nested code inside out. A host-only signature (or recursive --deep signing)
+ # would leave the extension without its distinct, read-only sandbox privileges.
+ codesign --force --sign - --entitlements "$root/native/Resources/Widget.entitlements" "$widget"
  codesign --force --sign - --entitlements "$root/native/Resources/macOS.entitlements" "$app"
+ python3 native/scripts/verify-widget-signatures.py "$app"
  codesign --verify --deep --strict --verbose=2 "$app"
  if [[ "${GITHUB_ACTIONS:-false}" == true || "${RITM_ALLOW_DISPOSABLE_SMOKE:-false}" == true ]]; then
   bash qa/run-native-smoke.sh "$app"
+  if [[ "${GITHUB_ACTIONS:-false}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then
+   bash qa/widget-runtime.sh "$app"
+  fi
  fi
  mkdir "$work/dmg-stage"
  ditto "$app" "$work/dmg-stage/Ritm.app"
@@ -45,6 +53,7 @@ if [[ "$mode" == macos || "$mode" == both ]]; then
  mounted="$mount"
  python3 native/scripts/verify_bundle.py macOS "$mount/Ritm.app"
  codesign --verify --deep --strict "$mount/Ritm.app"
+ python3 native/scripts/verify-widget-signatures.py "$mount/Ritm.app"
  hdiutil detach "$mount" >/dev/null; mounted=""
  mv -f "$target" "$out/Ritm-macOS-arm64.dmg"
 fi

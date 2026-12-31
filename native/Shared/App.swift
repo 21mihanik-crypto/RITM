@@ -68,12 +68,23 @@ struct RitmRoot: View {
         .preferredColorScheme(model.theme.colorScheme)
         .animation(.easeInOut(duration: 0.18), value: model.undoMessage)
         .onAppear {
+            #if os(macOS)
+            model.onJournalRead = { RitmWidgetPublisher.publish(model: $0) }
+            #endif
             model.startMonitoring()
             #if os(macOS)
             RitmSmokeTest.start(model: model)
             #endif
         }
         .onDisappear { model.stopMonitoring() }
+        #if os(macOS)
+        .onOpenURL { url in
+            guard url.scheme == "ritm", url.host == "today", url.query == nil else { return }
+            model.openDate(RitmCalendar.day())
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in model.reload() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in model.reload() }
+        #endif
         .onChange(of: scenePhase) { phase in
             if phase == .active { model.reload(); model.syncCloud() }
         }

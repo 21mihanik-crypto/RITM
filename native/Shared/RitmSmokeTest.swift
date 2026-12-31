@@ -89,7 +89,19 @@ enum RitmSmokeTest {
               let records = raw["logs"] as? [String:[String:Int]], records[habit.id]?[day] == 2 else {
             finish(ok:false,message:"saved habit did not survive reload"); return
         }
-        finish(ok: true, message:"painted SwiftUI window and durable isolated journal")
+        // Read with an independent parser so the runtime smoke proves the real scene hooked its
+        // writer and the last mark reached the widget payload. No production file is involved.
+        let snapshotURL = root.appendingPathComponent("widget/today-v1.json")
+        guard let bytes = try? Data(contentsOf: snapshotURL),
+              let object = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any],
+              let days = object["days"] as? [[String: Any]],
+              let current = days.first(where: { $0["key"] as? String == day }),
+              current["total"] as? Int == 1, current["done"] as? Int == 1,
+              let rows = current["rows"] as? [[String: Any]], rows.first?["name"] as? String == habit.name,
+              rows.first?["value"] as? Int == 2 else {
+            finish(ok: false, message: "actual host did not publish isolated widget snapshot"); return
+        }
+        finish(ok: true, message:"painted SwiftUI window and durable isolated journal; widget summary verified")
     }
 
     @MainActor private static func finish(ok: Bool, message: String) {

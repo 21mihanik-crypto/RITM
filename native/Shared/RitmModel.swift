@@ -56,6 +56,9 @@ final class RitmModel: ObservableObject {
     }
     @Published private(set) var cloud = RitmCloudStatus()
     var cloudStatus: RitmCloudStatus { cloud }
+    #if os(macOS)
+    var onJournalRead: ((RitmModel) -> Void)?
+    #endif
     private let store: StateStore
     private let dataController: NativeDataController
     private var undoEntry: (String,String,Int,Int)?
@@ -90,6 +93,9 @@ final class RitmModel: ObservableObject {
             return false
         }
         version = result.version; habits = result.habits; logs = result.logs
+        #if os(macOS)
+        onJournalRead?(self)
+        #endif
         return true
     }
     @discardableResult func reload() -> Bool {

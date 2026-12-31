@@ -32,7 +32,11 @@ def path_of(uid):
     obj=objects[uid];p=Path(obj.get('path','')); parent=parents.get(uid);return (path_of(parent) if parent else native)/p
 platforms={'Ritm-iOS':'iOS','Ritm-macOS':'macOS'}
 for targetID in proj['targets']:
-    target=objects[targetID];name=target['name'];platform=platforms.pop(name); doc=ET.parse(project/'xcshareddata'/'xcschemes'/(name+'.xcscheme'))
+    target=objects[targetID];name=target['name']
+    if name=='RitmWidget':
+        assert target['productType']=='com.apple.product-type.app-extension'
+        continue
+    platform=platforms.pop(name); doc=ET.parse(project/'xcshareddata'/'xcschemes'/(name+'.xcscheme'))
     refs=doc.findall('.//BuildableReference');assert len(refs)>=3 and all(r.get('BlueprintIdentifier')==targetID for r in refs)
     conf=objects[target['buildConfigurationList']]['buildConfigurations'];assert len(conf)>=2
     for c in conf:

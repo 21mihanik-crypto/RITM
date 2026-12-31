@@ -60,3 +60,7 @@ Workflow `.github/workflows/apple-build.yml` запускается только
 - `python3 native/scripts/generate_project.py` — воспроизводимо пересоздаёт Xcode-проект при добавлении Swift/JS новых файлов.
 - `python3 native/scripts/validate_project.py` — проверяет структуру Xcode-проекта, цели, схемы, ресурсы, иконки и privacy manifest даже на Linux.
 - Настоящий Swift/Xcode compile, проверка Mach-O, codesign и сборка DMG/IPA возможны только на macOS. Наличие этих исходников или отсутствие ошибок в скрипте Linux не означает, что IPA/DMG уже собраны. Для уверенности требуется успешный нативный прогон.
+
+## Обновление для Mac с виджетом
+
+Mac-версия 1.0.2 содержит нативный WidgetKit: [установка, конфиденциальность и проверка сборки](MAC-WIDGET.md). Для неё используется отдельный публичный Mac-only workflow; существующая приватная процедура подписи iOS сохранена.

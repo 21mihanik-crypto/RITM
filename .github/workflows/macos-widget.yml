@@ -1,0 +1,67 @@
+name: Build Mac widget
+on:
+  push:
+    branches: [build/macos-widget-v1.0.2]
+  workflow_dispatch:
+
+# Public Mac-only packaging. No secrets, profiles, iOS targets or checkouts of public PR code.
+permissions:
+  contents: read
+concurrency:
+  group: ritm-public-widget-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Model and snapshot tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          swiftc native/Shared/StateStore.swift native/Shared/CloudSyncStore.swift qa/StateStoreTests.swift -o "$RUNNER_TEMP/state"
+          "$RUNNER_TEMP/state"
+          swiftc native/Shared/StateStore.swift native/Shared/CloudSyncStore.swift qa/CloudReplicaTests.swift -o "$RUNNER_TEMP/cloud"
+          "$RUNNER_TEMP/cloud"
+          swiftc native/Shared/WidgetSnapshot.swift qa/WidgetSnapshotTests.swift -o "$RUNNER_TEMP/snapshot"
+          "$RUNNER_TEMP/snapshot"
+      - name: Compile, sign ad hoc, exercise and verify DMG
+        run: bash native/scripts/build-apple.sh macos
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Ritm-macOS-Widget-arm64
+          path: native/dist/Ritm-macOS-arm64.dmg
+          if-no-files-found: error
+          retention-days: 7
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/build/macos-widget-v1.0.2' && github.repository == '21mihanik-crypto/RITM'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Publish just the verified DMG and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v1.0.2-macos
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "Existing tag/release will not be overwritten." >&2; exit 1
+          fi
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name Ritm-macOS-Widget-arm64 --dir installers
+          cd installers
+          test -s Ritm-macOS-arm64.dmg
+          sha256sum Ritm-macOS-arm64.dmg > SHA256SUMS.txt
+          cat > "$RUNNER_TEMP/notes" <<'NOTES'
+          Ритм для Mac с виджетом «Сегодня». Маленький виджет показывает прогресс за день, средний добавляет привычки. Нажатие открывает приложение. Журнал остаётся в прежнем контейнере Ритма. Установка: закройте Ритм, откройте DMG, замените Ritm.app в «Программах» и запустите обновление. На macOS 14 и новее: нажмите правой кнопкой на рабочий стол → «Изменить виджеты» → «Ритм».
+          
+          Apple Silicon (arm64), macOS 13 и новее; виджеты на рабочем столе требуют macOS 14+. Приложение и расширение имеют локальные ad hoc подписи, не Developer ID и не нотарификацию Apple. Не отключайте Gatekeeper или SIP. Сборка не содержит учётных данных, профилей устройств или журналов пользователей.
+          NOTES
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ритм 1.0.2 · виджет для Mac" --notes-file "$RUNNER_TEMP/notes" Ritm-macOS-arm64.dmg SHA256SUMS.txt

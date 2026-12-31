@@ -71,6 +71,32 @@
 			"path" = "TodayView.swift";
 			"sourceTree" = "<group>";
 		};
+		"8E9D986F77D12AF0DC0BDE32" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "WidgetPublisher.swift";
+			"sourceTree" = "<group>";
+		};
+		"B520A924AF48C09BB80C316A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "WidgetSnapshot.swift";
+			"sourceTree" = "<group>";
+		};
+		"4AC80D71D751ECA3991E8EE7" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "RitmDailyWidget.swift";
+			"sourceTree" = "<group>";
+		};
+		"98A01A0A78887142C3147071" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"4AC80D71D751ECA3991E8EE7",
+			);
+			"path" = "Widget";
+			"sourceTree" = "<group>";
+		};
 		"189261CEF641B07BB5394AAE" = {
 			"isa" = "PBXGroup";
 			"children" = (
@@ -85,6 +111,8 @@
 				"B3021EEDFF1881A8B40EABCD",
 				"781B40553B0105A30295B54F",
 				"F7AD0E5D6D9A61E957826E5E",
+				"8E9D986F77D12AF0DC0BDE32",
+				"B520A924AF48C09BB80C316A",
 			);
 			"path" = "Shared";
 			"sourceTree" = "<group>";
@@ -113,6 +141,24 @@
 			"path" = "macOS.entitlements";
 			"sourceTree" = "<group>";
 		};
+		"89FB503DD46EB2D3773937C1" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.entitlements";
+			"path" = "Widget.entitlements";
+			"sourceTree" = "<group>";
+		};
+		"C5AAEB0F7A3EAAD1BF0EF595" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "Widget-Info.plist";
+			"sourceTree" = "<group>";
+		};
+		"808C3268BC2D358F9DDB1DC5" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "macOS-Info.plist";
+			"sourceTree" = "<group>";
+		};
 		"A04060E8CBD6E75BE6176E0C" = {
 			"isa" = "PBXGroup";
 			"children" = (
@@ -120,6 +166,9 @@
 				"BB8DB004FFAA007C2B5803D7",
 				"41696AB5C2A9D01C677A7646",
 				"1F4C3A684349E7AA37978AC7",
+				"89FB503DD46EB2D3773937C1",
+				"C5AAEB0F7A3EAAD1BF0EF595",
+				"808C3268BC2D358F9DDB1DC5",
 			);
 			"path" = "Resources";
 			"sourceTree" = "<group>";
@@ -140,11 +189,19 @@
 			"name" = "Ritm (macOS).app";
 			"sourceTree" = "BUILT_PRODUCTS_DIR";
 		};
+		"9298ED0FBE3A6052630CF5AA" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.app-extension";
+			"includeInIndex" = 0;
+			"path" = "RitmWidget.appex";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
 		"BEAD8915881B60FC177E63AB" = {
 			"isa" = "PBXGroup";
 			"children" = (
 				"8B745DCB87FA32B23A6FB9F9",
 				"83DD5AFAD796846CBB2C044A",
+				"9298ED0FBE3A6052630CF5AA",
 			);
 			"name" = "Products";
 			"sourceTree" = "<group>";
@@ -153,6 +210,7 @@
 			"isa" = "PBXGroup";
 			"children" = (
 				"189261CEF641B07BB5394AAE",
+				"98A01A0A78887142C3147071",
 				"A04060E8CBD6E75BE6176E0C",
 				"BEAD8915881B60FC177E63AB",
 			);
@@ -234,6 +292,14 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "F7AD0E5D6D9A61E957826E5E";
 		};
+		"7FBC6F7B2222FD27888003CA" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "8E9D986F77D12AF0DC0BDE32";
+		};
+		"0ECF61C9F1BF1B7817C96A1D" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B520A924AF48C09BB80C316A";
+		};
 		"0D491AA7CB40BA10BFF97848" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "F352F737349725CEF3FCFA6F";
@@ -257,6 +323,8 @@
 				"D424AE0DE8477EDBCBA7D513",
 				"5DC8F6443B51264D5DCA00C5",
 				"1113FB163475FD57B268B611",
+				"7FBC6F7B2222FD27888003CA",
+				"0ECF61C9F1BF1B7817C96A1D",
 			);
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};
@@ -284,8 +352,8 @@
 				"GCC_C_LANGUAGE_STANDARD" = "gnu17";
 				"SWIFT_VERSION" = "5.0";
 				"PRODUCT_NAME" = "Ritm";
-				"MARKETING_VERSION" = "1.0.1";
-				"CURRENT_PROJECT_VERSION" = "2";
+				"MARKETING_VERSION" = "1.0.2";
+				"CURRENT_PROJECT_VERSION" = "3";
 				"GENERATE_INFOPLIST_FILE" = "YES";
 				"INFOPLIST_KEY_CFBundleDisplayName" = "Ритм";
 				"CODE_SIGN_STYLE" = "Automatic";
@@ -298,6 +366,7 @@
 				"INFOPLIST_KEY_LSApplicationCategoryType" = "public.app-category.productivity";
 				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/../Frameworks";
 				"CODE_SIGN_ENTITLEMENTS" = "Resources/macOS.entitlements";
+				"INFOPLIST_FILE" = "Resources/macOS-Info.plist";
 				"DEBUG_INFORMATION_FORMAT" = "dwarf";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG $(inherited)";
@@ -312,8 +381,8 @@
 				"GCC_C_LANGUAGE_STANDARD" = "gnu17";
 				"SWIFT_VERSION" = "5.0";
 				"PRODUCT_NAME" = "Ritm";
-				"MARKETING_VERSION" = "1.0.1";
-				"CURRENT_PROJECT_VERSION" = "2";
+				"MARKETING_VERSION" = "1.0.2";
+				"CURRENT_PROJECT_VERSION" = "3";
 				"GENERATE_INFOPLIST_FILE" = "YES";
 				"INFOPLIST_KEY_CFBundleDisplayName" = "Ритм";
 				"CODE_SIGN_STYLE" = "Automatic";
@@ -326,6 +395,7 @@
 				"INFOPLIST_KEY_LSApplicationCategoryType" = "public.app-category.productivity";
 				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/../Frameworks";
 				"CODE_SIGN_ENTITLEMENTS" = "Resources/macOS.entitlements";
+				"INFOPLIST_FILE" = "Resources/macOS-Info.plist";
 				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
 				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited)";
@@ -349,10 +419,12 @@
 				"7DF510060F6C4183EC85B6B8",
 				"65DC09A03C6DCBEBE7D1F71B",
 				"CBCFD2A95BD5160CCD33830C",
+				"3E1C35681FB23FCA317E1363",
 			);
 			"buildRules" = (
 			);
 			"dependencies" = (
+				"629F641FAB2949D4DF8D6200",
 			);
 			"name" = "Ritm-macOS";
 			"productName" = "Ritm";
@@ -403,6 +475,14 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "F7AD0E5D6D9A61E957826E5E";
 		};
+		"97C6CC538D0196324EE96671" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "8E9D986F77D12AF0DC0BDE32";
+		};
+		"1F68B9E5DF1CCF8E325A0BBD" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B520A924AF48C09BB80C316A";
+		};
 		"2C94EEC517D016514C93D407" = {
 			"isa" = "PBXBuildFile";
 			"fileRef" = "F352F737349725CEF3FCFA6F";
@@ -426,6 +506,8 @@
 				"D8053FFADFC4CCDD7BCDEDB0",
 				"15B4BAC01552BB0BA7940AFC",
 				"6B35CDC9C5CBEE6A06E17133",
+				"97C6CC538D0196324EE96671",
+				"1F68B9E5DF1CCF8E325A0BBD",
 			);
 			"runOnlyForDeploymentPostprocessing" = 0;
 		};
@@ -538,6 +620,151 @@
 			"productReference" = "8B745DCB87FA32B23A6FB9F9";
 			"productType" = "com.apple.product-type.application";
 		};
+		"741A9F2454C06C9991EA06EF" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "B520A924AF48C09BB80C316A";
+		};
+		"F851150946082C3909F84E5B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "4AC80D71D751ECA3991E8EE7";
+		};
+		"0638252C77C234689E86A35B" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"741A9F2454C06C9991EA06EF",
+				"F851150946082C3909F84E5B",
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"22055036C83A5E3224988063" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"E300A02DD6823CCCFD27F058" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "F352F737349725CEF3FCFA6F";
+		};
+		"8CA5FBD60109591ADCD16DFE" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"files" = (
+				"E300A02DD6823CCCFD27F058",
+			);
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
+		"920188464FEF27D6CC65AD7A" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"CLANG_ENABLE_MODULES" = "YES";
+				"SWIFT_VERSION" = "5.0";
+				"PRODUCT_NAME" = "RitmWidget";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.ritm.habits.widget";
+				"MARKETING_VERSION" = "1.0.2";
+				"CURRENT_PROJECT_VERSION" = "3";
+				"SUPPORTED_PLATFORMS" = "macosx";
+				"SDKROOT" = "macosx";
+				"MACOSX_DEPLOYMENT_TARGET" = "13.0";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"INFOPLIST_FILE" = "Resources/Widget-Info.plist";
+				"SKIP_INSTALL" = "YES";
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_ENTITLEMENTS" = "Resources/Widget.entitlements";
+				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG $(inherited)";
+			};
+			"name" = "Debug";
+		};
+		"20EFA54323B3F964CBC63BBF" = {
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"CLANG_ENABLE_MODULES" = "YES";
+				"SWIFT_VERSION" = "5.0";
+				"PRODUCT_NAME" = "RitmWidget";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "app.ritm.habits.widget";
+				"MARKETING_VERSION" = "1.0.2";
+				"CURRENT_PROJECT_VERSION" = "3";
+				"SUPPORTED_PLATFORMS" = "macosx";
+				"SDKROOT" = "macosx";
+				"MACOSX_DEPLOYMENT_TARGET" = "13.0";
+				"GENERATE_INFOPLIST_FILE" = "NO";
+				"INFOPLIST_FILE" = "Resources/Widget-Info.plist";
+				"SKIP_INSTALL" = "YES";
+				"APPLICATION_EXTENSION_API_ONLY" = "YES";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"CODE_SIGN_ENTITLEMENTS" = "Resources/Widget.entitlements";
+				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf-with-dsym";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "$(inherited)";
+				"SWIFT_COMPILATION_MODE" = "wholemodule";
+			};
+			"name" = "Release";
+		};
+		"A9D75F7C93548FA3D337562F" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"920188464FEF27D6CC65AD7A",
+				"20EFA54323B3F964CBC63BBF",
+			);
+			"defaultConfigurationIsVisible" = 0;
+			"defaultConfigurationName" = "Release";
+		};
+		"5C62451324710AB3627CB1BB" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "A9D75F7C93548FA3D337562F";
+			"buildPhases" = (
+				"0638252C77C234689E86A35B",
+				"22055036C83A5E3224988063",
+				"8CA5FBD60109591ADCD16DFE",
+			);
+			"buildRules" = (
+			);
+			"dependencies" = (
+			);
+			"name" = "RitmWidget";
+			"productName" = "RitmWidget";
+			"productReference" = "9298ED0FBE3A6052630CF5AA";
+			"productType" = "com.apple.product-type.app-extension";
+		};
+		"C9233B5DBFA0E755CC7F1EB9" = {
+			"isa" = "PBXContainerItemProxy";
+			"containerPortal" = "244210E48437B6556980A702";
+			"proxyType" = 1;
+			"remoteGlobalIDString" = "5C62451324710AB3627CB1BB";
+			"remoteInfo" = "RitmWidget";
+		};
+		"629F641FAB2949D4DF8D6200" = {
+			"isa" = "PBXTargetDependency";
+			"target" = "5C62451324710AB3627CB1BB";
+			"targetProxy" = "C9233B5DBFA0E755CC7F1EB9";
+		};
+		"EDCA38EC08F5EA2905F23E05" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "9298ED0FBE3A6052630CF5AA";
+			"settings" = {
+				"ATTRIBUTES" = (
+					"RemoveHeadersOnCopy",
+				);
+			};
+		};
+		"3E1C35681FB23FCA317E1363" = {
+			"isa" = "PBXCopyFilesBuildPhase";
+			"buildActionMask" = 2147483647;
+			"dstPath" = "";
+			"dstSubfolderSpec" = 13;
+			"files" = (
+				"EDCA38EC08F5EA2905F23E05",
+			);
+			"name" = "Embed Widget Extension";
+			"runOnlyForDeploymentPostprocessing" = 0;
+		};
 		"244210E48437B6556980A702" = {
 			"isa" = "PBXProject";
 			"attributes" = {
@@ -550,6 +777,10 @@
 						"ProvisioningStyle" = "Automatic";
 					};
 					"7997B47E462F73AD885076AB" = {
+						"CreatedOnToolsVersion" = "16.0";
+						"ProvisioningStyle" = "Automatic";
+					};
+					"5C62451324710AB3627CB1BB" = {
 						"CreatedOnToolsVersion" = "16.0";
 						"ProvisioningStyle" = "Automatic";
 					};
@@ -571,6 +802,7 @@
 			"targets" = (
 				"7962DDD29DEC36B36CD87773",
 				"7997B47E462F73AD885076AB",
+				"5C62451324710AB3627CB1BB",
 			);
 		};
 	};
