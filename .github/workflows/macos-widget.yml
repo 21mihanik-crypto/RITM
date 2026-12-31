@@ -13,7 +13,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15-intel
+    env:
+      RITM_MAC_ARCHS: "arm64 x86_64"
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -33,8 +35,8 @@ jobs:
         run: bash native/scripts/build-apple.sh macos
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Ritm-macOS-Widget-arm64
-          path: native/dist/Ritm-macOS-arm64.dmg
+          name: Ritm-macOS-Widget-universal
+          path: native/dist/Ritm-macOS-universal.dmg
           if-no-files-found: error
           retention-days: 7
   release:
@@ -55,13 +57,13 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
             echo "Existing tag/release will not be overwritten." >&2; exit 1
           fi
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name Ritm-macOS-Widget-arm64 --dir installers
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name Ritm-macOS-Widget-universal --dir installers
           cd installers
-          test -s Ritm-macOS-arm64.dmg
-          sha256sum Ritm-macOS-arm64.dmg > SHA256SUMS.txt
+          test -s Ritm-macOS-universal.dmg
+          sha256sum Ritm-macOS-universal.dmg > SHA256SUMS.txt
           cat > "$RUNNER_TEMP/notes" <<'NOTES'
           Ритм для Mac с виджетом «Сегодня». Маленький виджет показывает прогресс за день, средний добавляет привычки. Нажатие открывает приложение. Журнал остаётся в прежнем контейнере Ритма. Установка: закройте Ритм, откройте DMG, замените Ritm.app в «Программах» и запустите обновление. На macOS 14 и новее: нажмите правой кнопкой на рабочий стол → «Изменить виджеты» → «Ритм».
           
-          Apple Silicon (arm64), macOS 13 и новее; виджеты на рабочем столе требуют macOS 14+. Приложение и расширение имеют локальные ad hoc подписи, не Developer ID и не нотарификацию Apple. Не отключайте Gatekeeper или SIP. Сборка не содержит учётных данных, профилей устройств или журналов пользователей.
+          Universal 2: Apple Silicon (arm64) и Intel (x86_64), macOS 13 и новее; виджеты на рабочем столе требуют macOS 14+. Сборка содержит обе архитектуры в приложении и виджете; запуск проверен на Intel, запуск на Apple Silicon и отображение в галерее пока не проверены. Приложение и расширение имеют локальные ad hoc подписи, не Developer ID и не нотарификацию Apple. Не отключайте Gatekeeper или SIP. Сборка не содержит учётных данных, профилей устройств или журналов пользователей.
           NOTES
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ритм 1.0.2 · виджет для Mac" --notes-file "$RUNNER_TEMP/notes" Ritm-macOS-arm64.dmg SHA256SUMS.txt
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Ритм 1.0.2 · виджет для Mac" --notes-file "$RUNNER_TEMP/notes" Ritm-macOS-universal.dmg SHA256SUMS.txt

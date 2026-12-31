@@ -6,6 +6,13 @@ root="$PWD"
 command -v xcodebuild >/dev/null || { echo "Xcode unavailable." >&2; exit 2; }
 mode="${1:-both}"
 case "$mode" in macos|ios|both) ;; *) echo "Usage: $0 [both|macos|ios]" >&2; exit 2;; esac
+mac_archs="${RITM_MAC_ARCHS:-arm64}"
+case "$mac_archs" in
+ arm64) mac_dmg=Ritm-macOS-arm64.dmg;;
+ 'arm64 x86_64') mac_dmg=Ritm-macOS-universal.dmg;;
+ *) echo "Unsupported RITM_MAC_ARCHS: $mac_archs" >&2; exit 2;;
+esac
+export RITM_MAC_ARCHS="$mac_archs"
 project="$root/native/Ritm.xcodeproj"
 out="$root/native/dist"
 mkdir -p "$out"
@@ -21,11 +28,11 @@ python3 native/scripts/validate_project.py
 xcodebuild -version
 # xcodebuild output is in a fresh DerivedData directory; never mutate existing user files.
 build_unsigned() {
- local scheme="$1" dest="$2" dd="$3"
- xcodebuild -project "$project" -scheme "$scheme" -configuration Release -destination "$dest" -derivedDataPath "$dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+ local scheme="$1" dest="$2" dd="$3" archs="$4"
+ xcodebuild -project "$project" -scheme "$scheme" -configuration Release -destination "$dest" -derivedDataPath "$dd" ARCHS="$archs" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 }
 if [[ "$mode" == macos || "$mode" == both ]]; then
- build_unsigned Ritm-macOS 'generic/platform=macOS' "$work/mac-dd"
+ build_unsigned Ritm-macOS 'generic/platform=macOS' "$work/mac-dd" "$mac_archs"
  app="$work/mac-dd/Build/Products/Release/Ritm.app"
  python3 native/scripts/verify_bundle.py macOS "$app"
  # Ad hoc signature is required to run an Apple silicon executable. It is NOT notarization or Developer ID signing.
@@ -45,7 +52,7 @@ if [[ "$mode" == macos || "$mode" == both ]]; then
  mkdir "$work/dmg-stage"
  ditto "$app" "$work/dmg-stage/Ritm.app"
  ln -s /Applications "$work/dmg-stage/Applications"
- target="$work/Ritm-macOS-arm64.dmg"
+ target="$work/$mac_dmg"
  hdiutil create -volname Ritm -srcfolder "$work/dmg-stage" -ov -format UDZO -fs HFS+ "$target"
  hdiutil verify "$target"
  mount="$work/mount"; mkdir "$mount"
@@ -55,10 +62,10 @@ if [[ "$mode" == macos || "$mode" == both ]]; then
  codesign --verify --deep --strict "$mount/Ritm.app"
  python3 native/scripts/verify-widget-signatures.py "$mount/Ritm.app"
  hdiutil detach "$mount" >/dev/null; mounted=""
- mv -f "$target" "$out/Ritm-macOS-arm64.dmg"
+ mv -f "$target" "$out/$mac_dmg"
 fi
 if [[ "$mode" == ios || "$mode" == both ]]; then
- build_unsigned Ritm-iOS 'generic/platform=iOS' "$work/ios-dd"
+ build_unsigned Ritm-iOS 'generic/platform=iOS' "$work/ios-dd" arm64
  app="$work/ios-dd/Build/Products/Release-iphoneos/Ritm.app"
  python3 native/scripts/verify_bundle.py iOS "$app"
  [[ ! -f "$app/embedded.mobileprovision" ]] || { echo 'Unsigned build unexpectedly has a provisioning profile.' >&2; exit 1; }
