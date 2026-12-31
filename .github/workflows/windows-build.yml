@@ -1,6 +1,9 @@
 name: Build RITM for Windows x64
 
 on:
+  push:
+    branches: ['build/windows-v1.0.1']
+    paths: ['.github/workflows/windows-build.yml']
   workflow_dispatch:
     inputs:
       publish_release:
@@ -31,8 +34,8 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.version }}
-          PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          RELEASE_VERSION: ${{ inputs.version || 'v1.0.1-windows' }}
+          PUBLISH_RELEASE: ${{ github.event_name == 'push' || inputs.publish_release }}
         run: |
           $private = gh repo view $env:GITHUB_REPOSITORY --json isPrivate --jq .isPrivate
           if ($LASTEXITCODE -ne 0 -or "$private" -ne 'true') { throw 'Private repository required.' }
@@ -113,7 +116,7 @@ jobs:
   release:
     name: Create a new private Windows-only release
     needs: windows
-    if: ${{ inputs.publish_release && github.event.repository.private }}
+    if: ${{ (github.event_name == 'push' || inputs.publish_release) && github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -124,7 +127,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version || 'v1.0.1-windows' }}
         run: |
           set -euo pipefail
           [ "$(gh repo view "$GITHUB_REPOSITORY" --json isPrivate --jq .isPrivate)" = true ] || { echo 'Private repository required.' >&2; exit 1; }
